@@ -1,0 +1,226 @@
+diff --git a/real2sim/src/calibrated_scene_reconstruction/core/perception/sam.py b/real2sim/src/calibrated_scene_reconstruction/core/perception/sam.py
+index e1fa80c..db78bbd 100644
+--- a/real2sim/src/calibrated_scene_reconstruction/core/perception/sam.py
++++ b/real2sim/src/calibrated_scene_reconstruction/core/perception/sam.py
+@@ -1,6 +1,15 @@
+ """Load SAM model/processor pairs; caller owns prompts and acceptance thresholds."""
+ 
+-def load_sam3(device="cuda", **model_options):
++from calibrated_scene_reconstruction.core.environment import setting
++from calibrated_scene_reconstruction.core.paths import ROOT
++
++
++def load_sam3(device="cuda", *, local_files_only=False, **model_options):
+     from transformers import Sam3Model, Sam3Processor
+-    model = Sam3Model.from_pretrained("facebook/sam3", **model_options).to(device).eval()
+-    return model, Sam3Processor.from_pretrained("facebook/sam3")
++
++    local_model = ROOT / ".tools" / "checkpoints" / "sam3"
++    default_model = str(local_model) if local_model.is_dir() else "facebook/sam3"
++    source = setting("SAM3_MODEL", default_model)
++    model = Sam3Model.from_pretrained(source, local_files_only=local_files_only, **model_options).to(device).eval()
++    processor = Sam3Processor.from_pretrained(source, local_files_only=local_files_only)
++    return model, processor
+diff --git a/real2sim/src/calibrated_scene_reconstruction/core/perception/sam3d.py b/real2sim/src/calibrated_scene_reconstruction/core/perception/sam3d.py
+index d61180d..2cf164c 100644
+--- a/real2sim/src/calibrated_scene_reconstruction/core/perception/sam3d.py
++++ b/real2sim/src/calibrated_scene_reconstruction/core/perception/sam3d.py
+@@ -72,12 +72,14 @@ def cap_sparse_structure(max_coords=None):
+ def reconstruct(session, name, ids, inputs=None):
+     import torch
+     import trimesh
++    from hydra.utils import instantiate
++    from omegaconf import OmegaConf
+     from PIL import Image
+ 
+     sys.path.insert(0, str(SAM3D_DIR / "notebook"))
+     sys.path.insert(0, str(SAM3D_DIR))
+     os.environ.setdefault("CUDA_HOME", str(ROOT / "envs" / "cuda128"))
+-    from inference import Inference
++    from inference import BLACKLIST_FILTERS, WHITELIST_FILTERS, check_hydra_safety
+ 
+     s = Session(session)
+     out_dir = s / "objects" / name
+@@ -96,14 +98,21 @@ def reconstruct(session, name, ids, inputs=None):
+             mask |= masks[i]
+     pointmap_p3d = torch.from_numpy(pts * np.array([-1, -1, 1], dtype=np.float32))  # OpenCV -> PyTorch3D camera
+ 
+-    inference = Inference(str(SAM3D_DIR / "checkpoints" / "hf" / "pipeline.yaml"), compile=False)
+-    pipe = inference._pipeline
+-    pipe.rendering_engine = "pytorch3d"
++    checkpoint_dir = SAM3D_DIR / "checkpoints" / "hf"
++    config = OmegaConf.load(checkpoint_dir / "pipeline.yaml")
++    config.workspace_dir = str(checkpoint_dir)
++    config.rendering_engine = "pytorch3d"
++    config.compile_model = False
++    # The worker always supplies a pointmap, so skip the standalone depth model.
++    config.depth_model = None
++    check_hydra_safety(config, WHITELIST_FILTERS, BLACKLIST_FILTERS)
++    pipe = instantiate(config)
+     for method, model in (("sample_sparse_structure", "ss_generator"), ("sample_slat", "slat_generator")):
+         gpu_only_during(pipe, method, model)
+     lean_decode(pipe)
+     cap_sparse_structure()
+-    out = pipe.run(inference.merge_mask_to_rgba(img, mask), None, seed=42, stage1_only=False,
++    rgba = np.concatenate((img[..., :3], mask[..., None].astype(np.uint8) * 255), axis=-1)
++    out = pipe.run(rgba, None, seed=42, stage1_only=False,
+                    with_mesh_postprocess=True, with_texture_baking=True, with_layout_postprocess=True,
+                    use_vertex_color=False, pointmap=pointmap_p3d)
+     d = out_dir
+diff --git a/real2sim/src/calibrated_scene_reconstruction/scene/background/observations.py b/real2sim/src/calibrated_scene_reconstruction/scene/background/observations.py
+index dc1d787..63cec94 100644
+--- a/real2sim/src/calibrated_scene_reconstruction/scene/background/observations.py
++++ b/real2sim/src/calibrated_scene_reconstruction/scene/background/observations.py
+@@ -70,7 +70,9 @@ def prepare(session, output, config=None):
+     import cv2
+     import torch
+     from PIL import Image
+-    from transformers import Sam3Model, Sam3Processor
++
++    from calibrated_scene_reconstruction.core.perception.sam import load_sam3
++
+     if (session/'qa/independent_freeze.json').exists():
+         raise ValueError('Frozen task delivery: use an environment derivative')
+     config=Path(config) if config else session.config_dir/'environment_observations.json'
+@@ -81,8 +83,7 @@ def prepare(session, output, config=None):
+     if not out.is_relative_to(session.dir.resolve()):raise ValueError('Observation cache belongs in this session')
+     out.mkdir(parents=True,exist_ok=False)
+     inputs={str(p.resolve()):digest(p) for p in [camera,config,Path(__file__)]}
+-    model=Sam3Model.from_pretrained('facebook/sam3',local_files_only=True).to('cuda').eval()
+-    processor=Sam3Processor.from_pretrained('facebook/sam3',local_files_only=True)
++    model, processor = load_sam3(local_files_only=True)
+     cached={};records=[];validity=ValidPixels(session)
+     for number,request in enumerate(requests):
+         entity=label(request['entity']);frame=request['frame'];prompt=request['prompt']
+diff --git a/real2sim/src/calibrated_scene_reconstruction/scene/background/pano_furniture.py b/real2sim/src/calibrated_scene_reconstruction/scene/background/pano_furniture.py
+index e3ecbe7..4bc4f8f 100644
+--- a/real2sim/src/calibrated_scene_reconstruction/scene/background/pano_furniture.py
++++ b/real2sim/src/calibrated_scene_reconstruction/scene/background/pano_furniture.py
+@@ -61,10 +61,10 @@ def furniture_vocab(cfg):
+ def segment(views, vocab, thr=0.45):
+     """SAM 3 instances of the vocabulary per ring view (one model load), duplicates of one piece merged."""
+     import torch
+-    from transformers import Sam3Model, Sam3Processor
+ 
+-    model = Sam3Model.from_pretrained("facebook/sam3").to("cuda").eval()
+-    proc = Sam3Processor.from_pretrained("facebook/sam3")
++    from calibrated_scene_reconstruction.core.perception.sam import load_sam3
++
++    model, proc = load_sam3()
+     out = {}
+     for name in RING:
+         img = views[name][0]
+diff --git a/real2sim/src/calibrated_scene_reconstruction/scene/background/panorama.py b/real2sim/src/calibrated_scene_reconstruction/scene/background/panorama.py
+index e8ff171..1bb487d 100644
+--- a/real2sim/src/calibrated_scene_reconstruction/scene/background/panorama.py
++++ b/real2sim/src/calibrated_scene_reconstruction/scene/background/panorama.py
+@@ -177,10 +177,10 @@ class Judge:
+ 
+     def __init__(self):
+         from moge.model.v2 import MoGeModel
+-        from transformers import Sam3Model, Sam3Processor
+ 
+-        self.sam = Sam3Model.from_pretrained("facebook/sam3").to("cuda").eval()
+-        self.proc = Sam3Processor.from_pretrained("facebook/sam3")
++        from calibrated_scene_reconstruction.core.perception.sam import load_sam3
++
++        self.sam, self.proc = load_sam3()
+         self.moge = MoGeModel.from_pretrained("Ruicheng/moge-2-vitl-normal").to("cuda").eval()
+ 
+     def segment(self, pil, prompts, shape):
+diff --git a/real2sim/src/calibrated_scene_reconstruction/scene/background/room_objects.py b/real2sim/src/calibrated_scene_reconstruction/scene/background/room_objects.py
+index 4440ff6..3b5fce9 100644
+--- a/real2sim/src/calibrated_scene_reconstruction/scene/background/room_objects.py
++++ b/real2sim/src/calibrated_scene_reconstruction/scene/background/room_objects.py
+@@ -154,10 +154,10 @@ def segment_images(images, vocab, thr=0.45):
+     """SAM 3 instances of the vocabulary per image {name: rgb} (one model load); one piece answering several labels
+     keeps its most confident one."""
+     import torch
+-    from transformers import Sam3Model, Sam3Processor
+ 
+-    model = Sam3Model.from_pretrained("facebook/sam3").to("cuda").eval()
+-    proc = Sam3Processor.from_pretrained("facebook/sam3")
++    from calibrated_scene_reconstruction.core.perception.sam import load_sam3
++
++    model, proc = load_sam3()
+     out = {}
+     for name, img in images.items():
+         inst = []
+diff --git a/real2sim/src/calibrated_scene_reconstruction/scene/background/splat/inventory.py b/real2sim/src/calibrated_scene_reconstruction/scene/background/splat/inventory.py
+index 14777f7..acedceb 100644
+--- a/real2sim/src/calibrated_scene_reconstruction/scene/background/splat/inventory.py
++++ b/real2sim/src/calibrated_scene_reconstruction/scene/background/splat/inventory.py
+@@ -126,8 +126,8 @@ def things(s, n_frames=None, output=None):
+     import torch
+     from PIL import Image
+     from plyfile import PlyData
+-    from transformers import Sam3Model, Sam3Processor
+ 
++    from calibrated_scene_reconstruction.core.perception.sam import load_sam3
+     from calibrated_scene_reconstruction.scene.objects.object_hull import project
+ 
+     if (s/'qa/independent_freeze.json').exists():
+@@ -160,8 +160,7 @@ def things(s, n_frames=None, output=None):
+     np.savez_compressed(out / "gauss.npz", X=X.astype(np.float32), opacity=op.astype(np.float32))
+     img_dir = Path(str(z["source"])) / "splat" / "data" / "images"
+     print(f'[inventory] {len(X)} background Gaussians; {len(indices)} registered review frames; {len(vocabulary)} object prompts', flush=True)
+-    model = Sam3Model.from_pretrained("facebook/sam3", local_files_only=True).to("cuda").eval()
+-    proc = Sam3Processor.from_pretrained("facebook/sam3", local_files_only=True)
++    model, proc = load_sam3(local_files_only=True)
+ 
+     def instances(img, prompt, thr=0.4):
+         inp = proc(images=Image.fromarray(img), text=prompt, return_tensors="pt").to("cuda")
+diff --git a/real2sim/src/calibrated_scene_reconstruction/scene/background/splat/masks.py b/real2sim/src/calibrated_scene_reconstruction/scene/background/splat/masks.py
+index c18ff7a..7336807 100644
+--- a/real2sim/src/calibrated_scene_reconstruction/scene/background/splat/masks.py
++++ b/real2sim/src/calibrated_scene_reconstruction/scene/background/splat/masks.py
+@@ -114,12 +114,11 @@ def main():
+     img_dir = out / "data" / "images"
+     prompts = a.prompts.split(",") if a.prompts else zone_prompts(s, a.role)
+     print(f"[masks] prompts {prompts}", flush=True)
+-    from transformers import Sam3Model, Sam3Processor
++    from calibrated_scene_reconstruction.core.perception.sam import load_sam3
+ 
+     share()
+     dev = device()
+-    model = Sam3Model.from_pretrained("facebook/sam3").to(dev).eval()
+-    proc = Sam3Processor.from_pretrained("facebook/sam3")
++    model, proc = load_sam3(dev)
+     # the registered frames (the ones COLMAP left out have no zone mask, and the training no pose for them)
+     frames = sorted(p for p in img_dir.glob("*.jpg") if a.all_capture_frames or
+                     p.with_name(p.stem + "_zone.png").exists())[::a.every]
+diff --git a/real2sim/src/calibrated_scene_reconstruction/scene/background/wall_completion.py b/real2sim/src/calibrated_scene_reconstruction/scene/background/wall_completion.py
+index f79fa0e..8d2e978 100644
+--- a/real2sim/src/calibrated_scene_reconstruction/scene/background/wall_completion.py
++++ b/real2sim/src/calibrated_scene_reconstruction/scene/background/wall_completion.py
+@@ -89,10 +89,9 @@ class Judge:
+               "sofa", "refrigerator", "rack"]
+ 
+     def __init__(self):
+-        from transformers import Sam3Model, Sam3Processor
++        from calibrated_scene_reconstruction.core.perception.sam import load_sam3
+ 
+-        self.sam = Sam3Model.from_pretrained("facebook/sam3").to("cuda").eval()
+-        self.proc = Sam3Processor.from_pretrained("facebook/sam3")
++        self.sam, self.proc = load_sam3()
+ 
+     def seg(self, pil, prompts, shape):
+         m = np.zeros(shape, bool)
+diff --git a/real2sim/src/calibrated_scene_reconstruction/scene/objects/object_hull.py b/real2sim/src/calibrated_scene_reconstruction/scene/objects/object_hull.py
+index 89e7811..4706e57 100644
+--- a/real2sim/src/calibrated_scene_reconstruction/scene/objects/object_hull.py
++++ b/real2sim/src/calibrated_scene_reconstruction/scene/objects/object_hull.py
+@@ -42,11 +42,10 @@ class CropSam3:
+     centre, else the one whose middle is nearest it within `near` px (40); a full-frame mask, or None."""
+ 
+     def __init__(self, crop=320, threshold=0.2, near=40.0):
+-        from transformers import Sam3Model, Sam3Processor
++        from calibrated_scene_reconstruction.core.perception.sam import load_sam3
+ 
+         self.dev = "cuda" if torch.cuda.is_available() else "cpu"
+-        self.model = Sam3Model.from_pretrained("facebook/sam3").to(self.dev).eval()
+-        self.proc = Sam3Processor.from_pretrained("facebook/sam3")
++        self.model, self.proc = load_sam3(self.dev)
+         self.crop, self.threshold, self.near = crop, threshold, near
+ 
+     def instances(self, img, prompt, uc, vc, crop):

@@ -1,0 +1,44 @@
+{
+  "manufacturer": "广州博宬电子有限公司",
+  "brand": "科酷 Comet",
+  "model": "EW-3200",
+  "image_wh_px": [640, 480],
+  "field_of_view_hv_deg": [36, 27],
+  "illumination": "white",
+  "aiming_color": "red",
+  "declared_minimum_module_mil": {"QR Code": 8, "Code 128": 5, "Code 39": 5},
+  "declared_minimum_print_contrast": 0.20,
+  "declared_roll_deg": 360,
+  "declared_skew_pitch_deg": [40, 40],
+  "declared_depth_of_field": [
+    {"symbology": "Code 39", "module_mil": 5, "range_cm": [4, 9]},
+    {"symbology": "Code 39", "module_mil": 15, "range_cm": [4, 25]},
+    {"symbology": "UPC/EAN", "module_mil": 15, "range_cm": [4, 25]},
+    {"symbology": "Code 93", "module_mil": 10, "range_cm": [4, 21]}
+  ],
+  "declared_symbologies": {
+    "1d": ["EAN13", "EAN8", "UPCA", "UPCE1", "UPCE0", "CODE128", "CODE39", "CODE11", "CODE93", "Coda Bar", "INT25", "Industrial25", "MSI", "Matrix2of5", "RSS", "CODE32", "ISSN", "ITF14", "LOGARS", "UPC12"],
+    "2d": ["QR Code", "Data Matrix", "PDF417", "Aztec Code"]
+  },
+  "acquisition_modes": ["manual", "continuous", "auto"],
+  "hardware_modes": ["normal", "no-loss", "inventory"],
+  "interface": "USB",
+  "wireless_ghz": 2.4,
+  "open_field_transmission_range_m": 100,
+  "rated_supply_v": 5,
+  "typical_current_ma": 120,
+  "feedback": ["buzzer", "LED"],
+  "battery_capacity_mah": 2000,
+  "storage_kb": 512,
+  "net_mass_kg": 0.178,
+  "package_size_mm": [200, 108, 82],
+  "simulation": {
+    "fixture_envelope_m": [0.175, 0.105],
+    "camera_position_m": [0.0105, 0.0, 0.115],
+    "camera_clip_m": [0.005, 0.5],
+    "reference_presentation_distance_m": 0.070,
+    "test_distances_m": [0.050, 0.070, 0.095],
+    "white_light_intensity": 95.0,
+    "red_aimer_intensity": 6.0
+  }
+}

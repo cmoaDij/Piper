@@ -1,0 +1,50 @@
+{
+  "measurement_case": "2026-11-18 normal F6, observation 1",
+  "rack": {
+    "nominal_size_m": 0.125,
+    "pitch_m": 0.012545,
+    "clear_width_m": 0.012095,
+    "offset_between_boxes_m": 0.190,
+    "tube_top_m": 0.015,
+    "marker_z_m": -0.035,
+    "marker_side_m": 0.0525,
+    "markers": {"4": [0.0125, -0.0725], "3": [0.0125, 0.3875]}
+  },
+  "base_from_rack": [
+    [-0.999870245, -0.013562258, 0.008692413, 0.439082036],
+    [0.013715214, -0.999747756, 0.017785306, 0.179449073],
+    [0.008449012, 0.017902217, 0.999804043, 0.051687998],
+    [0, 0, 0, 1]
+  ],
+  "d435": {
+    "image_wh": [640, 480],
+    "intrinsics_px": [[617.526306, 0, 325.299713], [0, 616.990845, 231.087509], [0, 0, 1]],
+    "fps": 30,
+    "sdk_flange_from_color_optical": [
+      [0.999527206, -0.024288463, 0.018852998, -0.010667902],
+      [0.010912652, 0.853487248, 0.520999455, -0.078679104],
+      [-0.028745069, -0.520547393, 0.853348775, 0.038327730],
+      [0, 0, 0, 1]
+    ]
+  },
+  "robot": {
+    "sdk_flange_offset_m": 0.00026,
+    "tcp_offset_m": 0.113,
+    "survey_seed_rad": [0.084352, 1.411099, -1.955659, 1.534197, 0.055187, 0.053477],
+    "survey_sdk_flange_xyz_m": [0.267577, 0.020676, 0.500557],
+    "survey_sdk_flange_rpy_rad": [-2.471473, -0.010105, -1.562593],
+    "joint_limits_rad": [[-2.617994, 2.617994], [0, 3.14159265359], [-2.967060, 0], [-1.553344, 1.553344], [-1.553344, 1.553344], [-3.14159265359, 3.14159265359]],
+    "max_gripper_command_m": 0.070,
+    "initial_gripper_command_m": 0.004
+  },
+  "assembly": {
+    "lid_slope_degrees": 65,
+    "table_front_y_m": -0.5,
+    "rack_dock_pocket_floor_rack_z_m": -0.05,
+    "marker_holder_top_rack_z_m": -0.034,
+    "finger_tip_y_in_step_m": -0.054,
+    "bracket_camera_face_point_in_step_m": [0.022930, 0.220758, -0.163138],
+    "bracket_camera_face_normal_in_step": [0.004244, -0.515037, -0.857155],
+    "bracket_camera_center_x_in_step_m": 0.024
+  }
+}

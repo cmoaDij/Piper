@@ -1,0 +1,36 @@
+{
+  "table": {
+    "width_m": 1.2,
+    "depth_m": 0.65,
+    "surface_z_m": 0.76,
+    "top_thickness_m": 0.03
+  },
+  "rack": {
+    "rows": 10,
+    "columns": 10,
+    "pitch_m": 0.02,
+    "hole_diameter_m": 0.018,
+    "edge_margin_m": 0.008,
+    "base_thickness_m": 0.006,
+    "guide_thickness_m": 0.004,
+    "guide_bottoms_m": [0.024, 0.053],
+    "post_size_m": 0.008
+  },
+  "racks": {
+    "Rack_A": {"xy_m": [-0.158, 0.025], "yaw_degrees": 0, "color": [0.065, 0.185, 0.35]},
+    "Rack_B": {"xy_m": [0.158, 0.025], "yaw_degrees": 0, "color": [0.045, 0.255, 0.265]}
+  },
+  "tube": {
+    "outer_diameter_m": 0.016,
+    "length_m": 0.1,
+    "wall_m": 0.001,
+    "mass_kg": 0.007,
+    "caps": {"blue": [0.035, 0.24, 0.62], "amber": [0.86, 0.34, 0.055]}
+  },
+  "sample_tubes": [
+    {"rack": "Rack_A", "row": 2, "column": 3, "cap": "blue"},
+    {"rack": "Rack_A", "row": 3, "column": 6, "cap": "amber"},
+    {"rack": "Rack_A", "row": 7, "column": 4, "cap": "amber"},
+    {"rack": "Rack_B", "row": 6, "column": 7, "cap": "blue"}
+  ]
+}
