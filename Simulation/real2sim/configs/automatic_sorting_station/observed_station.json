@@ -1,0 +1,32 @@
+{
+  "table": {"xy_bounds_m": [-0.061, 1.10, -0.445, 0.717], "surface_z_m": 0.76, "top_thickness_m": 0.028},
+  "board": {"center_xy_m": [0.244, 0.264], "rows": 36, "columns": 24, "pitch_m": 0.024, "hole_diameter_m": 0.0064, "edge_margin_m": 0.001, "thickness_m": 0.01},
+  "rack": {
+    "rows": 10, "columns": 10, "width_m": 0.132, "pitch_m": 0.012,
+    "wall_m": 0.002, "base_m": 0.0026, "height_m": 0.035,
+    "divider_m": 0.00065, "divider_height_m": 0.025,
+    "dock_height_m": 0.016, "lid_length_m": 0.115, "lid_slope_degrees": 37
+  },
+  "racks": {
+    "Rack_A": {
+      "xy_m": [0.1305, -0.0485], "color": [0.62, 0.035, 0.027], "marker_id": 4,
+      "occupancy": ["1011101111", "1101010101", "0101101011", "1111010100", "1100011011", "1011110111", "1100000001", "1001101110", "0110010101", "1101101111"]
+    },
+    "Rack_B": {
+      "xy_m": [0.3108, -0.0485], "color": [0.85, 0.68, 0.012], "marker_id": 3,
+      "occupancy": ["1011011010", "0111101100", "1001110010", "1010001111", "1010001001", "0100100110", "1111001011", "0110111101", "0011101010", "1010110000"]
+    }
+  },
+  "vial": {
+    "body_diameter_m": 0.0098, "body_height_m": 0.032, "cap_diameter_m": 0.0106, "cap_height_m": 0.008, "mass_kg": 0.0035,
+    "qr_label_side_m": 0.0066, "qr_label_center_z_m": 0.0172
+  },
+  "markers": {"assumed_black_side_m": 0.05, "host_wh_m": [0.076, 0.112], "host_height_m": 0.007},
+  "scanner": {"xy_m": [0.535, -0.121], "yaw_degrees": 0, "working_distance_m": 0.07},
+  "robot": {
+    "model": "AgileX Piper-X", "mount_xy_m": [0.232, -0.397], "base_xy_m": [0.232, -0.402],
+    "mount_wh_m": [0.245, 0.093], "mount_height_m": 0.007, "yaw_degrees": 90,
+    "home_degrees": [0.2045, 0, -4.2088, 46.4728, -2.2103, 90.124], "gripper_opening_m": 0.004,
+    "wrist_camera": {"xyz_in_gripper_m": [-0.02589, 0.06252, 0.04547], "wxyz_in_gripper": [0.018554, -0.009194, 0.895826, 0.443923], "pitch_degrees": -24}
+  }
+}

@@ -1,0 +1,79 @@
+diff --git a/notebook/inference.py b/notebook/inference.py
+index 94e99a7..2d6a460 100644
+--- a/notebook/inference.py
++++ b/notebook/inference.py
+@@ -2,7 +2,7 @@
+ import os
+ 
+ # not ideal to put that here
+-os.environ["CUDA_HOME"] = os.environ["CONDA_PREFIX"]
++os.environ.setdefault("CUDA_HOME", os.environ.get("CONDA_PREFIX", ""))
+ os.environ["LIDRA_SKIP_INIT"] = "true"
+ 
+ import sys
+diff --git a/sam3d_objects/model/backbone/dit/embedder/dino.py b/sam3d_objects/model/backbone/dit/embedder/dino.py
+index c489fe7..8665a01 100644
+--- a/sam3d_objects/model/backbone/dit/embedder/dino.py
++++ b/sam3d_objects/model/backbone/dit/embedder/dino.py
+@@ -11,7 +11,7 @@ class Dino(torch.nn.Module):
+     def __init__(
+         self,
+         input_size: int = 224,
+-        repo_or_dir: str = "facebookresearch/dinov2",
++        repo_or_dir: str = "facebookresearch/dinov2:main",
+         dino_model: str = "dinov2_vitb14",
+         source: str = "github",
+         backbone_kwargs: Optional[Dict[str, Any]] = None,
+diff --git a/sam3d_objects/model/backbone/tdfy_dit/renderers/gaussian_render.py b/sam3d_objects/model/backbone/tdfy_dit/renderers/gaussian_render.py
+index a72c46a..86d14e7 100755
+--- a/sam3d_objects/model/backbone/tdfy_dit/renderers/gaussian_render.py
++++ b/sam3d_objects/model/backbone/tdfy_dit/renderers/gaussian_render.py
+@@ -69,7 +69,7 @@ def render(
+     bg_color: torch.Tensor,
+     scaling_modifier=1.0,
+     override_color=None,
+-    backend="inria",
++    backend="gsplat",
+ ):
+     """
+     Render the scene.
+@@ -237,7 +237,7 @@ class GaussianRenderer:
+                 "far": None,
+                 "ssaa": 1,
+                 "bg_color": "random",
+-                "backend": "inria",
++                "backend": "gsplat",
+             }
+         )
+         self.rendering_options.update(rendering_options)
+diff --git a/sam3d_objects/model/backbone/tdfy_dit/utils/render_utils.py b/sam3d_objects/model/backbone/tdfy_dit/utils/render_utils.py
+index c7d8514..0510817 100644
+--- a/sam3d_objects/model/backbone/tdfy_dit/utils/render_utils.py
++++ b/sam3d_objects/model/backbone/tdfy_dit/utils/render_utils.py
+@@ -74,7 +74,7 @@ def render_frames(
+         renderer.rendering_options.far = options.get("far", 1.6)
+         renderer.rendering_options.bg_color = options.get("bg_color", (0, 0, 0))
+         renderer.rendering_options.ssaa = options.get("ssaa", 1)
+-        renderer.rendering_options.backend = options.get("backend", "inria")
++        renderer.rendering_options.backend = options.get("backend", "gsplat")
+         renderer.pipe.kernel_size = kwargs.get("kernel_size", 0.1)
+         renderer.pipe.use_mip_gaussian = True
+     elif isinstance(sample, MeshExtractResult):
+@@ -137,7 +137,7 @@ def render_gaussian_color_stay_in_device(
+     renderer.rendering_options.far = options.get("far", 1.6)
+     renderer.rendering_options.bg_color = options.get("bg_color", (0, 0, 0))
+     renderer.rendering_options.ssaa = options.get("ssaa", 1)
+-    renderer.rendering_options.backend = options.get("backend", "inria")
++    renderer.rendering_options.backend = options.get("backend", "gsplat")
+     renderer.pipe.kernel_size = kwargs.get("kernel_size", 0.1)
+     renderer.pipe.use_mip_gaussian = True
+ 
+@@ -159,7 +159,7 @@ def render_video(
+     num_frames=300,
+     r=2,
+     fov=40,
+-    backend="inria",
++    backend="gsplat",
+     **kwargs,
+ ):
+     yaws = torch.linspace(0, 2 * 3.1415, num_frames)

@@ -1,0 +1,25 @@
+{
+  "reference_image": "03_wrist_observation.png",
+  "image_wh": [640, 480],
+  "survey_opening_range_m": [0.0, 0.004],
+  "visible_seam_from_v_px": 391,
+  "tip_centers_px": [[331.0, 319.0], [352.0, 320.0]],
+  "profile_columns": ["v", "left_outer_u", "left_inner_u", "right_inner_u", "right_outer_u"],
+  "silhouette_scanlines_px": [
+    [331, 318.8, 339.1, 343.5, 362.1],
+    [342, 318.7, 339.5, 344.0, 361.8],
+    [354, 318.7, 339.6, 344.6, 362.2],
+    [368, 318.7, 340.1, 344.5, 362.5],
+    [382, 318.2, 340.2, 343.7, 363.5],
+    [391, 318.0, 340.4, 344.0, 365.0],
+    [403, 301.5, 340.5, 345.0, 390.0],
+    [421, 294.5, 341.2, 345.4, 394.5],
+    [441, 285.0, 341.0, 346.0, 402.5],
+    [458, 268.0, 341.0, 346.7, 426.0]
+  ],
+  "holdout": {
+    "reference_image": "04_f6_alignment.png",
+    "comparison_opening_m": 0.040,
+    "approximate_tip_centers_px": [[221.5, 320.0], [458.5, 323.0]]
+  }
+}
